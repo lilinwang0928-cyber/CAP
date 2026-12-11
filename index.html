@@ -492,6 +492,25 @@ tr.spk td{background:var(--gold-s)}
 .gap-b h3{color:var(--navy)}
 .gap-g{border-color:var(--ok);background:var(--ok-bg)}
 .gap-g h3{color:var(--ok)}
+/* 艾可放進解析框裡 */
+.echoin{display:flex;gap:10px;align-items:center;background:var(--gold-s);border-radius:12px;padding:8px 10px;margin-bottom:10px}
+.echoin .msg{font-size:.78rem;line-height:1.55}
+.echoin .msg b.en{font-size:.82rem}
+.echoin .msg small{display:block;font-size:.7rem;color:var(--muted);font-weight:700;margin-top:2px}
+/* 頁首：窄一點時自動換行，不被裁切 */
+.hrow{flex-wrap:wrap;row-gap:8px}
+.htxt small{white-space:normal;overflow:visible;text-overflow:clip}
+.hstat{flex:none}
+/* 置頂標籤列不透明，捲動時下面的顏色不會透出 */
+nav{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
+/* 關鍵字顏色表：每個關鍵字整顆不斷行 */
+.kwt mark.kw{display:inline-block;white-space:nowrap;margin:2px 1px;line-height:1.5}
+.kwt td:nth-child(2){min-width:9em}
+/* 真題聽力播放列：時間固定在右，進度條不被擠扁 */
+.aubar{display:grid;grid-template-columns:auto minmax(80px,1fr) auto auto;align-items:center}
+.aubar input[type=range]{width:100%}
+@media (max-width:480px){.aubar{grid-template-columns:auto minmax(60px,1fr) auto}.aubar .tm{grid-column:1/-1;justify-self:end}}
+@media (max-width:600px){.hstat{border-left:0;padding-left:0;margin-left:0;display:flex;gap:8px;align-items:baseline;text-align:left}.hstat b{display:inline;font-size:1.05rem}.hstat span{font-size:.7rem}}
 /* 捲動後留出置頂標籤列的高度，內容不會滑到標籤列底下 */
 html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 84px)}
 .card,.fb,.qbox,.ana,.diag,tr,[id]{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 84px)}
@@ -538,7 +557,7 @@ html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 84px)}
       <h1>國中會考題型大解析</h1>
       <small>STAR 解題法 ‧ 會考英語聽力與閱讀</small>
     </div>
-    <div class="hstat"><b id="hAcc">—</b><span>作答正確率</span></div>
+    <div class="hstat"><b id="hAcc">—</b><span id="hAccL">累計答對率</span></div>
   </div>
 </header>
 
@@ -1647,14 +1666,14 @@ function esc(s){return String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").re
    規則由上往下比對，第一個命中的字就是「看一眼就能判格」的關鍵字。
    規則推的格位和本工具的判定不一致時，只標字、不套規則說明（以判定與解析為準）。 */
 const KW_RULES=[
- {re:/\bwhy\b/i, r:"Why 題：Why did（已發生）多半歸 S；Why does X do／call／talk（目的）多半歸 T，最後以答案確認"},
- {re:/\bmean\b/i, k:"V", r:"mean：問字詞或說法的意思（猜字）"},
- {re:/\b(feel|think of|think about|think|worried|like)\b/i, k:"F", r:"feel／think／worried：問感受與看法（態度）"},
- {re:/\b(will|going to|decide to)\b/i, k:"A", r:"will／going to／decide to：問將要做什麼"},
- {re:/\b(result|happened to|finally|do on)\b/i, k:"R", r:"result／happened to／finally：問後果或最後落點"},
+ {re:/\bwhy\b/i, r:"Why did（已發生）多半歸 S；Why does X do／call／talk（目的）多半歸 T，最後以答案確認"},
+ {re:/\bmean\b/i, k:"V", r:"問字詞或說法的意思（猜字）"},
+ {re:/\b(feel|think of|think about|think|worried|like)\b/i, k:"F", r:"問感受與看法（態度）"},
+ {re:/\b(will|going to|decide to)\b/i, k:"A", r:"問將要做什麼"},
+ {re:/\b(result|happened to|finally|do on)\b/i, k:"R", r:"問後果或最後落點"},
  {re:/\b(did|has)\b[^?]*?\b(do|done|buy)\b/i, r:"問已經發生的事：交代現況歸 S，轉折後的最後落點歸 R"},
- {re:/\b(want|need|asking for|to do|purpose)\b/i, k:"T", r:"want／need／tell…to do：問要求或目的"},
- {re:/\b(where|when|who|whose|relationship|talking about|telling|how is|now)\b/i, k:"S", r:"where／when／who／talking about：問情況"}
+ {re:/\b(want|need|asking for|to do|purpose)\b/i, k:"T", r:"問要求或目的"},
+ {re:/\b(where|when|who|whose|relationship|talking about|telling|how is|now)\b/i, k:"S", r:"問情況"}
 ];
 /* 規則抓錯字的真題，指定關鍵字 */
 const KW_OVR={"113-19":"telling people","114-16":"Whose","111-14":"What is the woman"};
@@ -1676,7 +1695,7 @@ function anaBox(stem,slot,kw,reason){
   const rule=(f&&f.rule&&(!f.rule.k||f.rule.k===slot))?f.rule.r:"";
   return `<div class="ana">
     <div class="ah">為什麼歸 <span class="tag tg-${slot}">${slot}</span> ${SLOT[slot].zh}？</div>
-    ${w?`<div>① 關鍵字 <mark class="kw k${slot}">${esc(w)}</mark>${rule?"　"+esc(rule):""}</div>`:""}
+    ${w?`<div>① 關鍵字 <mark class="kw k${slot}">${esc(w)}</mark>${rule?" → "+esc(rule):""}</div>`:""}
     ${reason?`<div>${w?"② ":""}${reason}</div>`:""}
     <div style="color:var(--muted);font-size:.74rem">${slot} 格的問句：<span class="en">${esc(SLOT[slot].q)}</span>——${esc(SLOT[slot].d)}</div>
   </div>`;
@@ -1722,17 +1741,13 @@ function bindEcho(root){ (root||document).querySelectorAll("[data-ech]").forEach
 let _etTimer=null;
 function echoSay(ev){
   try{
-    let el=document.getElementById("etoast");
-    if(!el){ el=document.createElement("div"); el.id="etoast"; el.className="etoast"; el.setAttribute("role","status"); document.body.appendChild(el); }
-    const m=echoPick(ev);
-    el.classList.remove("on");
-    el.innerHTML=echoAv(m.cat,44)+echoQuote(m)+`<button class="ex" aria-label="關閉艾可">×</button>`;
-    bindEcho(el);
-    el.querySelector(".ex").onclick=e=>{ e.stopPropagation(); clearTimeout(_etTimer); el.classList.remove("on"); };
-    el.querySelectorAll("[data-ech]").forEach(b=>b.addEventListener("click",()=>{ clearTimeout(_etTimer); _etTimer=setTimeout(()=>el.classList.remove("on"),6000); }));
-    /* 解析先出現，艾可晚一點才從右下角滑出 */
-    clearTimeout(_etTimer);
-    _etTimer=setTimeout(()=>{ el.classList.add("on"); _etTimer=setTimeout(()=>el.classList.remove("on"),3500); },700);
+    const panel=document.querySelector(".panel.on");
+    const fb=panel&&panel.querySelector(".fb.on, .fb");
+    if(!fb)return;
+    const old=fb.querySelector(".echoin"); if(old)old.remove();
+    const m=echoPick(ev), box=document.createElement("div");
+    box.className="echoin"; box.innerHTML=echoAv(m.cat,44)+echoQuote(m);
+    fb.insertBefore(box,fb.firstChild); bindEcho(box);
   }catch(e){}
 }
 
@@ -1757,7 +1772,7 @@ function track(src,key,ok){
       else if(_streakOK>0&&_streakOK%3===0)say="streak";
     }
     if(!d.in&&d.n>=plan().goal){ d.in=true; say="goal"; }
-    save(); echoSay(say);
+    save(); refreshHead(); echoSay(say);
   }catch(e){}
 }
 function checkStreak(){
@@ -2088,9 +2103,10 @@ function renderP115(){
       PS.pickAns=+b.dataset.pa; PS.stage=2;
       if(!it.pending){
         p115Log()[it.y+"-"+it.n]={slotOK:needSlot?(PS.pickSlot===it.slot):null,ansOK:(PS.pickAns===it.ans)};
-        save(); track("p115",it.y+"-"+it.n,(PS.pickAns===it.ans)&&(!needSlot||PS.pickSlot===it.slot));
+        save();
       }
       renderP115();
+      if(!it.pending)track("p115",it.y+"-"+it.n,(PS.pickAns===it.ans)&&(!needSlot||PS.pickSlot===it.slot));
       const f=host.querySelector(".fb"); if(f)f.scrollIntoView({block:"nearest",behavior:"smooth"});
     });
   }
@@ -2291,9 +2307,11 @@ function renderStats(){
     DB=blank(); save(); Object.keys(ST).forEach(k=>delete ST[k]); renderStats(); refreshHead();
   };
 }
+/* 頁首：全部練習（自編題＋真題）所有作答的累計答對率，與學習計畫的每日計數用同一份紀錄 */
 function refreshHead(){
-  const {aOK,aN}=tally();
-  document.getElementById("hAcc").textContent=aN?Math.round(aOK/aN*100)+"%":"—";
+  let n=0,ok=0; Object.values(DB.days||{}).forEach(d=>{ n+=d.n||0; ok+=d.ok||0; });
+  document.getElementById("hAcc").textContent=n?Math.round(ok/n*100)+"%":"—";
+  const l=document.getElementById("hAccL"); if(l)l.textContent=n?`累計答對率（${ok}/${n}）`:"累計答對率";
 }
 
 /* ===================== 真題閱讀 =====================
