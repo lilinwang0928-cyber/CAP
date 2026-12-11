@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>國中會考題型大解析 ‧ STAR 解題法</title>
+<meta name="claude:search" content="國中教育會考英語聽力與閱讀的題型判讀練習工具，用 STAR 四格（情況、任務、行動、結果）加猜字與態度判斷題幹在問什麼。可練自編題、111 到 115 年官方真題聽力與閱讀、錯題本、每日打卡和學習計畫，題目關鍵字以螢光筆標色。墨藍頁首搭白色紙面，像一張答案卡；也稱 STAR 解題法、會考英聽題型分析。">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -491,6 +492,32 @@ tr.spk td{background:var(--gold-s)}
 .gap-b h3{color:var(--navy)}
 .gap-g{border-color:var(--ok);background:var(--ok-bg)}
 .gap-g h3{color:var(--ok)}
+/* 捲動後留出置頂標籤列的高度，內容不會滑到標籤列底下 */
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 84px)}
+.card,.fb,.qbox,.ana,.diag,tr,[id]{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 84px)}
+/* 艾可：右下角小卡，不壓住解析與「下一題」 */
+.etoast{left:auto;right:calc(12px + env(safe-area-inset-right,0px));max-width:min(330px,calc(100vw - 24px));margin:0;
+  gap:8px;padding:8px 34px 8px 8px;border-width:1.5px;border-radius:14px;box-shadow:0 8px 22px rgba(20,28,51,.18)}
+.etoast .echo{width:44px;height:44px}
+.etoast .msg{font-size:.76rem;line-height:1.5}
+.etoast .msg b.en{font-size:.8rem}
+.etoast .ex{position:absolute;top:4px;right:4px;width:28px;height:28px;border:0;border-radius:8px;background:transparent;
+  color:var(--muted);font-size:1.05rem;line-height:1;cursor:pointer}
+.etoast .ex:hover{background:var(--mist);color:var(--ink)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+/* 真題聽力：進度列、快轉與題號 */
+.aubar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-2px 0 12px}
+.aubar input[type=range]{flex:1 1 160px;accent-color:var(--brand)}
+.aubar .tm{font:600 .76rem/1 Inter,sans-serif;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.aubar .btn{min-height:36px;padding:6px 10px;font-size:.76rem}
+.tsub{margin-top:10px;background:var(--mist);border-radius:12px;padding:8px 12px;font-size:.86rem;min-height:1.6em}
+.tsub:empty{display:none}
+.whybox{margin-top:12px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.whybox .wr{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;padding:10px 12px;border-top:1px solid var(--line);font-size:.84rem;line-height:1.7}
+.whybox .wr:first-of-type{border-top:0}
+.whybox .wh{padding:9px 12px;background:var(--mist);font-weight:800;font-size:.86rem}
+.whybox .ex{color:var(--muted);font-size:.8rem}
+@media (max-width:600px){.etoast{max-width:min(290px,calc(100vw - 24px))}.etoast .echo{width:38px;height:38px}}
 @media (prefers-reduced-motion:reduce){.qbox.reading mark.kw{animation:none}.etoast{transition:none}}
 @media (max-width:600px){
   html{font-size:16px}
@@ -1620,7 +1647,7 @@ function esc(s){return String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").re
    規則由上往下比對，第一個命中的字就是「看一眼就能判格」的關鍵字。
    規則推的格位和本工具的判定不一致時，只標字、不套規則說明（以判定與解析為準）。 */
 const KW_RULES=[
- {re:/\bwhy\b/i, r:"Why 題：答案是「意圖」歸 T，是「既成的問題」歸 S"},
+ {re:/\bwhy\b/i, r:"Why 題：Why did（已發生）多半歸 S；Why does X do／call／talk（目的）多半歸 T，最後以答案確認"},
  {re:/\bmean\b/i, k:"V", r:"mean：問字詞或說法的意思（猜字）"},
  {re:/\b(feel|think of|think about|think|worried|like)\b/i, k:"F", r:"feel／think／worried：問感受與看法（態度）"},
  {re:/\b(will|going to|decide to)\b/i, k:"A", r:"will／going to／decide to：問將要做什麼"},
@@ -1696,14 +1723,16 @@ let _etTimer=null;
 function echoSay(ev){
   try{
     let el=document.getElementById("etoast");
-    if(!el){ el=document.createElement("div"); el.id="etoast"; el.className="etoast"; document.body.appendChild(el);
-      el.onclick=()=>el.classList.remove("on"); }
+    if(!el){ el=document.createElement("div"); el.id="etoast"; el.className="etoast"; el.setAttribute("role","status"); document.body.appendChild(el); }
     const m=echoPick(ev);
-    el.innerHTML=echoAv(m.cat,58)+echoQuote(m);
+    el.classList.remove("on");
+    el.innerHTML=echoAv(m.cat,44)+echoQuote(m)+`<button class="ex" aria-label="關閉艾可">×</button>`;
     bindEcho(el);
-    el.querySelectorAll("[data-ech]").forEach(b=>b.addEventListener("click",()=>{ clearTimeout(_etTimer); _etTimer=setTimeout(()=>el.classList.remove("on"),7000); }));
-    requestAnimationFrame(()=>el.classList.add("on"));
-    clearTimeout(_etTimer); _etTimer=setTimeout(()=>el.classList.remove("on"),5000);
+    el.querySelector(".ex").onclick=e=>{ e.stopPropagation(); clearTimeout(_etTimer); el.classList.remove("on"); };
+    el.querySelectorAll("[data-ech]").forEach(b=>b.addEventListener("click",()=>{ clearTimeout(_etTimer); _etTimer=setTimeout(()=>el.classList.remove("on"),6000); }));
+    /* 解析先出現，艾可晚一點才從右下角滑出 */
+    clearTimeout(_etTimer);
+    _etTimer=setTimeout(()=>{ el.classList.add("on"); _etTimer=setTimeout(()=>el.classList.remove("on"),3500); },700);
   }catch(e){}
 }
 
@@ -1827,7 +1856,7 @@ function render(cat){
 
       <div class="player">
         <button class="btn main" id="play">▶︎ 播放（兩次）</button>
-        <button class="btn" id="stop">■ 停止</button>
+        <button class="btn" id="stop" disabled>■ 停止</button>
         <button class="btn" id="toggle">${s.stage===2?"隱藏原文":"顯示原文"}</button>
         <span class="playing" id="pstate"></span>
       </div>
@@ -1860,14 +1889,17 @@ function render(cat){
     </div>`;
 
   const ps=document.getElementById("pstate");
+  const plB=document.getElementById("play"), stB=document.getElementById("stop");
+  const idle=()=>{ if(stB)stB.disabled=true; if(plB)plB.textContent="▶︎ 再聽一次（兩次）"; };
   const doPlay=()=>playItem(it,(round,li)=>{
     const qs=document.getElementById("qstem");
-    if(round===null){ ps.textContent=""; if(qs)qs.classList.remove("reading"); return; }
+    if(stB)stB.disabled=false; if(plB)plB.textContent="▶︎ 從頭播放";
+    if(round===null){ ps.textContent=""; if(qs)qs.classList.remove("reading"); idle(); return; }
     ps.textContent="第 "+(round+1)+" 次播放"+(li==="q"?"　‧ 題目":"");
     if(qs)qs.classList.toggle("reading",li==="q");
   });
   document.getElementById("play").onclick=doPlay;
-  document.getElementById("stop").onclick=()=>{ stopAll(); ps.textContent=""; };
+  document.getElementById("stop").onclick=()=>{ stopAll(); ps.textContent=""; const qs=document.getElementById("qstem"); if(qs)qs.classList.remove("reading"); if(stB)stB.disabled=true; if(plB)plB.textContent="▶︎ 播放（兩次）"; };
   document.getElementById("toggle").onclick=()=>{
     const b=document.getElementById("script"), t=document.getElementById("toggle");
     const on=b.classList.toggle("on"); t.textContent=on?"隱藏原文":"顯示原文";
@@ -1902,16 +1934,31 @@ let PS={year:115,queue:null,idx:0,stage:0,pickSlot:null,pickAns:null};
 function p115Init(){ PS.queue=examOf(PS.year).slice(); PS.idx=0; PS.stage=0; PS.pickSlot=null; PS.pickAns=null; }
 function p115Log(){ if(!DB.p115)DB.p115={}; return DB.p115; }
 let _au=null,_auSrc="";
-function auStop(){ try{ if(_au){_au.pause(); _au.currentTime=0;} }catch(e){} }
+function fmtT(s){ s=Math.max(0,Math.floor(s||0)); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
+function auUI(){
+  const r=document.getElementById("auRange"), tm=document.getElementById("auTime"), sb=document.getElementById("pStop"), pb=document.getElementById("pPlay");
+  const d=_au&&isFinite(_au.duration)?_au.duration:0, c=_au?_au.currentTime:0, on=!!(_au&&!_au.paused);
+  if(r){ r.max=d?String(d):"1"; if(!r._drag)r.value=String(c); r.disabled=!d; }
+  if(tm)tm.textContent=fmtT(c)+" / "+(d?fmtT(d):"--:--");
+  if(sb)sb.disabled=!on;
+  ["auBack","auFwd"].forEach(id=>{ const b=document.getElementById(id); if(b)b.disabled=!d; });
+  if(pb&&!pb._err)pb.textContent=on?"⏸ 暫停":(c>0&&d&&c<d-.2?"▶︎ 繼續播放":(c>=d-.2&&d?"▶︎ 再聽一次":"▶︎ 播放官方音檔"));
+}
+function auStop(){ try{ if(_au){_au.pause(); _au.currentTime=0;} }catch(e){} auUI(); }
 function auPlay(src,btn){
   try{
-    if(_au&&!_au.paused&&_auSrc===src){ auStop(); if(btn)btn.textContent="▶︎ 播放官方音檔"; return; }
-    auStop(); _au=new Audio(src); _auSrc=src;
-    if(btn){ btn.textContent="⏸ 播放中（再按停止）";
-      _au.onended=()=>{ btn.textContent="▶︎ 再聽一次"; };
-      _au.onerror=()=>{ btn.textContent="✕ 音檔載不到"; }; }
-    _au.play().catch(()=>{ if(btn)btn.textContent="✕ 無法播放"; });
-  }catch(e){ if(btn)btn.textContent="✕ 無法播放"; }
+    if(btn)btn._err=false;
+    if(_au&&_auSrc===src){
+      if(!_au.paused){ _au.pause(); auUI(); return; }
+      if(_au.ended||(_au.duration&&_au.currentTime>=_au.duration-.2))_au.currentTime=0;
+      _au.play().catch(()=>{}); return;
+    }
+    if(_au){ try{_au.pause();}catch(e){} }
+    _au=new Audio(src); _auSrc=src;
+    ["timeupdate","loadedmetadata","play","pause","ended"].forEach(ev=>_au.addEventListener(ev,auUI));
+    _au.onerror=()=>{ if(btn){ btn._err=true; btn.textContent="✕ 音檔載不到"; } };
+    _au.play().catch(()=>{ if(btn){ btn._err=true; btn.textContent="✕ 無法播放"; } });
+  }catch(e){ if(btn){ btn._err=true; btn.textContent="✕ 無法播放"; } }
 }
 const PARTNAME={pic:"辨識句意",resp:"基本問答",talk:"言談理解",talkpic:"言談理解"};
 const PARTTIP={
@@ -1933,7 +1980,9 @@ function renderP115(){
       ${pendY.length?`<div style="margin-top:7px;padding-top:7px;border-top:1px dashed rgba(0,0,0,.15)">
         <b>${pendY.join("、")} 年標「待補」</b>：官方參考答案 PDF 尚未取得。
         官方音檔、官方選項、官方圖片都已備齊可以使用，<b>但不標答案、不寫解析</b>。</div>`:""}</div>
-    <div class="ryear">${years}</div>`;
+    <div class="ryear">${years}</div>
+    <div class="qgrid" aria-label="題號">${PS.queue.map((q,i)=>{ const r=p115Log()[q.y+"-"+q.n];
+      return `<button class="qg ${i===PS.idx?"on":(r?(r.ansOK?"ok":"no"):"")}" data-pq="${i}" title="第 ${q.n} 題">${q.n}</button>`; }).join("")}</div>`;
   if(PS.idx>=PS.queue.length){
     const lg=p115Log(); const v=Object.keys(lg).filter(k=>k.indexOf(PS.year+"-")===0).map(k=>lg[k]);
     const ok=v.filter(x=>x&&x.ansOK).length;
@@ -1979,7 +2028,13 @@ function renderP115(){
       </div>
       <div class="player">
         <button class="btn main" id="pPlay">▶︎ 播放官方音檔</button>
-        <button class="btn" id="pStop">■ 停止</button>
+        <button class="btn" id="pStop" disabled>■ 停止</button>
+      </div>
+      <div class="aubar">
+        <button class="btn" id="auBack" disabled aria-label="倒退 5 秒">⏪ 5 秒</button>
+        <input type="range" id="auRange" min="0" max="1" step="0.1" value="0" disabled aria-label="播放進度">
+        <button class="btn" id="auFwd" disabled aria-label="快轉 5 秒">5 秒 ⏩</button>
+        <span class="tm" id="auTime">0:00 / --:--</span>
       </div>
       ${PARTTIP[it.part]?`<div class="sub" style="margin-bottom:10px">${PARTTIP[it.part]}</div>`:""}
       ${needSlot?`
@@ -2014,7 +2069,15 @@ function renderP115(){
   const pb=document.getElementById("pPlay");
   if(pb)pb.onclick=()=>auPlay(it.audio,pb);
   const sb=document.getElementById("pStop");
-  if(sb)sb.onclick=()=>{ auStop(); if(pb)pb.textContent="▶︎ 播放官方音檔"; };
+  if(sb)sb.onclick=()=>auStop();
+  if(_auSrc!==it.audio){ if(_au){ try{_au.pause();}catch(e){} } _au=null; _auSrc=""; }
+  const rg=document.getElementById("auRange");
+  if(rg){ rg.oninput=()=>{ rg._drag=true; if(_au)_au.currentTime=+rg.value; auUI(); }; rg.onchange=()=>{ rg._drag=false; }; }
+  const seekBy=s=>{ if(_au&&isFinite(_au.duration)){ _au.currentTime=Math.min(_au.duration,Math.max(0,_au.currentTime+s)); auUI(); } };
+  const bk=document.getElementById("auBack"); if(bk)bk.onclick=()=>seekBy(-5);
+  const fw=document.getElementById("auFwd"); if(fw)fw.onclick=()=>seekBy(5);
+  host.querySelectorAll("[data-pq]").forEach(b=>b.onclick=()=>{ auStop(); PS.idx=+b.dataset.pq; PS.stage=0; PS.pickSlot=null; PS.pickAns=null; renderP115(); });
+  auUI();
   const rb=document.getElementById("pRe");
   if(rb)rb.onclick=()=>auPlay(it.audio,pb);
   if(needSlot&&PS.stage===0){
@@ -2048,6 +2111,14 @@ function realDist(list){
   list.forEach(x=>d[x.slot]++);
   return d;
 }
+/* 分布說明跟著篩選的年度重算 */
+function realSummary(d,tot){
+  if(!tot)return "";
+  const p=k=>Math.round(100*(d[k]||0)/tot), lab=RS.year==="all"?"五年合計":RS.year+" 年";
+  const top=SLOTS.slice().sort((a,b)=>(d[b.k]||0)-(d[a.k]||0))[0];
+  return `<b>${lab}：${top.k} ${top.zh}佔 ${p(top.k)}%，是最大宗；態度與猜字合計 ${Math.round(100*((d.F||0)+(d.V||0))/tot)}%，這兩類都不在 STAR 四格裡。</b>
+    R 結果佔 ${p("R")}%——在這套定義下，「接下來要做什麼」歸 A 行動，R 只留給真正的<b>後果</b>。${d.V?`猜字 ${d.V} 題都是片語猜義。`:""}`;
+}
 function renderReal(){
   const host=document.getElementById("a-real");
   if(!RS.queue)realInit();
@@ -2059,7 +2130,7 @@ function renderReal(){
       <span class="tr"><i style="width:${Math.round(100*d[x.k]/tot)}%;background:${COL[x.k]}"></i></span>
       <span class="vv">${d[x.k]} 題</span></div>`).join("");
 
-  const years=["all","113","114","115"].map(y=>
+  const years=["all","111","112","113","114","115"].map(y=>
     `<button class="ry ${RS.year===y?"on":""}" data-ry="${y}">${y==="all"?"五年合計":y+" 年"}</button>`).join("");
 
   let body="";
@@ -2104,14 +2175,12 @@ function renderReal(){
       判斷完之後，會把<b>音檔裡實際的口說題幹</b>顯示出來，讓你核對自己讀得準不準。<br>
       <span style="color:var(--muted)">※ 分格依老師的四格定義，由<b>實際題幹</b>判定（五年音檔皆已轉寫）；題幹為語音轉寫結果，非官方逐字稿。</span></div>
     <div class="card">
-      <h2>五年題型分布</h2>
-      <div class="sub">國中教育會考 113／114／115 年言談理解（第 12-21 題）。
-        113 年第 18 題與 112 年第 18 題為圖片題無法以文字呈現，未列入，共 ${REAL.length} 題。</div>
+      <h2>${RS.year==="all"?"五年":RS.year+" 年"}題型分布</h2>
+      <div class="sub">國中教育會考 111～115 年言談理解（第 12–21 題）。
+        112 年與 113 年第 18 題是圖片題，無法以文字呈現，未列入；五年共 ${REAL.length} 題${RS.year==="all"?"":`，${RS.year} 年 ${tot} 題`}。</div>
       <div class="ryear" style="margin-top:11px">${years}</div>
       <div class="dist">${dist}</div>
-      <div class="diag" style="margin-top:11px"><b>S 情況佔 44%，是壓倒性的大宗；態度與猜字合計 23%，而這兩類都不在 STAR 四格裡。</b>
-        R 只有 4%——因為在這套定義下，「接下來要做什麼」歸 A 行動，R 只留給真正的<b>後果</b>。
-        另有 2 題是片語猜義，四格同樣裝不下。</div>
+      <div class="diag" style="margin-top:11px">${realSummary(d,tot)}</div>
     </div>
     ${body}`;
 
@@ -2147,8 +2216,9 @@ function tally(){
   });
   return {t,other,aOK,aN};
 }
-function diagnose(k,sp,ap){
+function diagnose(k,sp,ap,n){
   const nm=SLOT[k].zh;
+  if(n<5) return `<b>${k} ${nm}</b>：只作答 ${n} 題，<b>樣本不足，僅供參考</b>（判斷 ${sp===null?"—":sp+"%"}、作答 ${ap}%）。這一格做滿 5 題後再看診斷。`;
   if(sp===null) return `<b>${k} ${nm}</b>：作答正確率 ${ap}%，但格位判斷還沒有紀錄。`;
   if(sp>=70&&ap>=70) return `<b>${k} ${nm}</b>：判斷 ${sp}%、作答 ${ap}%，兩軸都穩，可以往下一格。`;
   if(sp>=70&&ap<70)  return `<b>${k} ${nm}</b>：判斷 ${sp}% 但作答只有 ${ap}%——<b>你聽得出題幹在問什麼，卻抓不到那一句</b>。問題在聽力細節，不在解題法。建議開原文對照，找出漏掉的那句話長什麼樣。`;
@@ -2164,49 +2234,51 @@ function renderStats(){
   }).join("");
   const diags=SLOTS.map(x=>{
     const d=t[x.k]; if(!d.aN)return null;
-    return diagnose(x.k,pct(d.sOK,d.sN),pct(d.aOK,d.aN));
+    return diagnose(x.k,pct(d.sOK,d.sN),pct(d.aOK,d.aN),d.aN);
   }).filter(Boolean);
   const oRow=(cat,fixed)=>{
     const d=other[cat];
     return `<div class="axrow"><span class="nm">${CATNAME[cat]}</span>
-      <span class="sub" style="font-size:.7rem">固定考 ${fixed}<br>不判斷格位</span>${bar(pct(d.ok,d.n),"a")}</div>`;
+      <span class="sub" style="font-size:.7rem">固定考 ${fixed}<br>已作答 ${d.n} 次</span>${bar(pct(d.ok,d.n),"a")}</div>`;
   };
-  const total=ITEMS.length, seen=Object.keys(DB.seen).length;
+  const seenOf=c=>ITEMS.filter(x=>x.cat===c&&DB.seen[x.id]).length, totOf=c=>ITEMS.filter(x=>x.cat===c).length;
   const talkN=Object.values(DB.log).filter(r=>r.cat==="talk").length;
   document.getElementById("a-stats").innerHTML=`
     <div class="card">
       <h2>兩軸診斷 ‧ 言談理解</h2>
       <div class="sub">把「判斷題型」和「聽懂內容」分開統計。兩者落差在哪裡，補救的方向就不一樣。
         這張表只看言談理解——STAR 只有在那一類四格全開。</div>
-      <div class="grid2" style="margin:12px 0">
-        <div class="stat"><b>${seen} / ${total}</b><span>已練題數</span></div>
-        <div class="stat"><b>${aN?Math.round(aOK/aN*100)+"%":"—"}</b><span>整體作答正確率</span></div>
+      <div class="kpis" style="margin:12px 0 8px">
+        <div class="kpi"><b>${seenOf("talk")} / ${totOf("talk")}</b><span>言談理解 已練</span></div>
+        <div class="kpi"><b>${seenOf("resp")} / ${totOf("resp")}</b><span>基本問答 已練</span></div>
+        <div class="kpi"><b>${seenOf("pic")} / ${totOf("pic")}</b><span>辨識句意 已練</span></div>
       </div>
+      <div class="sub" style="margin-bottom:12px">三類自編練習共 ${ITEMS.length} 題　‧　整體作答正確率 <b>${aN?Math.round(aOK/aN*100)+"%":"—"}</b>（${aN} 次作答）</div>
       <div class="barhead"><span></span><span>格位判斷</span><span>作答</span></div>
       ${rows}
       ${talkN?"":`<div class="diag none" style="margin-top:10px">言談理解還沒有紀錄。先去練幾題，這裡就會出現診斷。</div>`}
       ${diags.map(d=>`<div class="diag">${d}</div>`).join("")}
     </div>
     <div class="card">
-      <h2>另外兩類</h2>
-      <div class="sub">這兩類的格位是固定的，沒有判斷的問題，所以只看作答正確率。</div>
+      <h2>其他練習</h2>
+      <div class="sub">基本問答固定考 T、辨識句意固定考 S，格位沒有判斷的問題；真題三頁各有重點。這裡都只看正確率。</div>
       <div class="barhead" style="margin-top:10px"><span></span><span></span><span>作答</span></div>
       ${oRow("resp","T 任務")}
       ${oRow("pic","S 情境")}
       ${(function(){ const lg=DB.p115||{}; const v=Object.values(lg);
         const n=v.length, ok=v.filter(x=>x&&x.ansOK).length;
         return `<div class="axrow"><span class="nm">真題聽力</span>
-          <span class="sub" style="font-size:.7rem">五年官方音檔<br>官方答案</span>
+          <span class="sub" style="font-size:.7rem">官方音檔、答案<br>已作答 ${n} 題</span>
           <div class="bar a"><i style="width:${n?Math.round(100*ok/n):0}%"></i><span>${n?Math.round(100*ok/n)+"%":"—"}</span></div></div>`;})()}
       ${(function(){ const lg=DB.real||{}; const v=Object.values(lg);
         const n=v.length, ok=v.filter(Boolean).length;
         return `<div class="axrow"><span class="nm">真題判讀</span>
-          <span class="sub" style="font-size:.7rem">只判斷題型<br>不作答</span>
+          <span class="sub" style="font-size:.7rem">只判斷題型<br>已判斷 ${n} 題</span>
           <div class="bar j"><i style="width:${n?Math.round(100*ok/n):0}%"></i><span>${n?Math.round(100*ok/n)+"%":"—"}</span></div></div>`;})()}
       ${(function(){ const lg=DB.read||{}; const v=Object.values(lg);
         const n=v.length, ok=v.filter(x=>x&&x.ok).length;
         return `<div class="axrow"><span class="nm">真題閱讀</span>
-          <span class="sub" style="font-size:.7rem">官方試題本<br>題型分布見該頁</span>
+          <span class="sub" style="font-size:.7rem">官方試題本<br>已作答 ${n} 題</span>
           <div class="bar a"><i style="width:${n?Math.round(100*ok/n):0}%"></i><span>${n?Math.round(100*ok/n)+"%":"—"}</span></div></div>`;})()}
       <div class="player" style="margin-top:13px">
         <button class="btn" id="clr">清除所有紀錄</button>
@@ -2443,9 +2515,9 @@ const REF=[
   ["Where / When / What place","S","問地點、時間、場合"],
   ["Who are they? / What is their relationship?","S","問身分與角色關係"],
   ["What are they (mainly) talking about?","S","問談話主體、主旨"],
-  ["Why did X …? / What's wrong with …?","S","問已經發生的問題（Why 題答案是既成問題）"],
+  ["Why did X …? / What's wrong with …?","S","Why did（已發生）：問已經發生的問題"],
   ["What does X want? / What does X want Y to do?","T","問要求"],
-  ["Why does X call / talk to Y? / What is the purpose?","T","問目的（Why 題答案是意圖）"],
+  ["Why does X do / call / talk to Y? / What is the purpose?","T","Why does X do／call／talk：問目的"],
   ["What does X need? / What is X asking for?","T","問訴求"],
   ["What is X telling people to do?","T","問指示"],
   ["What will X do? / What is X going to do?","A","問接下來要採取的行動"],
@@ -2593,7 +2665,7 @@ async function sayZh(text,tok){
 function tourList(){
   const L=[{k:"h0",zh:"速查表語音導覽。看題幹，就知道要聽哪一格。"},{k:"h1",zh:"第一部分，題幹關鍵詞，對應該聽哪一格。"}];
   REF.forEach((r,i)=>{ const s=SLOT[r[1]];
-    L.push({row:"r"+i,k:"r"+i,en:REF_SAY[i],zh:r[1]+"，"+s.zh+"格。"+r[2].replace(/[（）]/g,"，")+"。"}); });
+    L.push({row:"r"+i,k:"r"+i,en:REF_SAY[i],zh:r[1]+"，"+s.zh+"格。"+r[2].replace(/（/g,"，").replace(/）/g,"").replace(/，：/g,"：")+"。"}); });
   L.push({k:"h2",zh:"注意：已經做過的事，不歸 A。A 只問將要做什麼。交代現況的歸 S，事情的最後落點歸 R。"});
   L.push({k:"h3",zh:"第二部分，固定陷阱。聽到這些句型，要提高警覺。"});
   TRAPS.forEach((r,i)=>L.push({row:"t"+i,k:"t"+i,en:TRAPS_SAY[i],zh:TRAPS_ZH[i]}));
@@ -2614,8 +2686,12 @@ async function speakItem(it,tok){
     if(tok!==_seq.id)return; await sleep(TOUR.mode==="both"?380:900);
   }
   if(it.zh&&(TOUR.mode==="both"||!it.en)){
+    const sb=document.getElementById("tsub"); if(sb)sb.textContent="中文說明："+it.zh;
     const ok=await sayZhTW(it.zh,tok);
-    if(!ok&&tok===_seq.id)await playFile(TTS_DIR+"zh_"+it.k+".mp3",1,tok);
+    if(!ok&&tok===_seq.id){
+      if(TOUR.zhRec)await playFile(TTS_DIR+"zh_"+it.k+".mp3",1,tok);
+      else await sleep(Math.min(6000,1200+it.zh.length*140));   /* 沒有臺灣華語語音：只顯示字幕，留時間閱讀 */
+    }
     if(tok!==_seq.id)return; await sleep(650);
   }
 }
@@ -2646,13 +2722,16 @@ function tourUI(){
   if(!pb)return;
   pb.textContent=TOUR.paused?"▶ 繼續":"▶ 從頭播放";
   pa.disabled=!TOUR.playing;
+  const ts=document.getElementById("tstop"); if(ts)ts.disabled=!(TOUR.playing||TOUR.paused);
   document.querySelectorAll("#a-ref [data-tsp]").forEach(b=>b.classList.toggle("on",b.dataset.tsp===TOUR.speed));
   document.querySelectorAll("#a-ref [data-tac]").forEach(b=>b.classList.toggle("on",b.dataset.tac===TOUR.acc));
   document.querySelectorAll("#a-ref [data-tmd]").forEach(b=>b.classList.toggle("on",b.dataset.tmd===TOUR.mode));
   const n=document.getElementById("tnote");
   if(n){
     const zv=zhTWVoice();
-    n.textContent="英文：預錄語音（"+(TOUR.acc==="gb"?"英式 Emma":"美式 Heart")+"）　中文："+(zv?zv.name+"（臺灣華語，正常音高）":"這台裝置沒有臺灣華語語音，改播預錄中文");
+    n.textContent="英文：預錄語音（"+(TOUR.acc==="gb"?"英式 Emma":"美式 Heart")+"）　中文："+(zv?zv.name+"（臺灣華語，正常音高）":
+      (TOUR.zhRec?"這台裝置沒有臺灣華語語音，正在播預錄中文——這是 AI 合成的大陸口音，不是臺灣華語。":"這台裝置沒有臺灣華語語音，中文說明改以字幕顯示，不念出來。"));
+    const zr=document.getElementById("tzr"); if(zr){ zr.hidden=!!zv; const b=zr.querySelector("button"); if(b){ b.classList.toggle("on",!!TOUR.zhRec); b.textContent=TOUR.zhRec?"✓ 播預錄中文（大陸口音）":"播預錄中文（大陸口音）"; } }
   }
 }
 
@@ -2666,11 +2745,13 @@ function renderRef(){
       <div class="player" style="margin:12px 0 0">
         <button class="btn main" id="tplay">▶ 從頭播放</button>
         <button class="btn" id="tpause" disabled>⏸ 暫停</button>
-        <button class="btn" id="tstop">⏹ 停止</button>
+        <button class="btn" id="tstop" disabled>⏹ 停止</button>
       </div>
       <div class="trow"><span class="lab">口音</span><button class="chip" data-tac="us">🇺🇸 美式</button><button class="chip" data-tac="gb">🇬🇧 英式</button></div>
       <div class="trow"><span class="lab">內容</span><button class="chip" data-tmd="both">英文＋中文說明</button><button class="chip" data-tmd="en">只念英文</button></div>
+      <div class="trow" id="tzr" hidden><span class="lab">中文</span><button class="chip" id="tzrB">播預錄中文（大陸口音）</button></div>
       <div class="tstat" id="tstat"></div>
+      <div class="tsub" id="tsub"></div>
       <div class="tnote" id="tnote"></div>
     </div>
     <div class="card">
@@ -2679,6 +2760,7 @@ function renderRef(){
       <table style="margin-top:10px"><tr><th>題幹長相</th><th>格</th><th>在問什麼</th></tr>
       ${REF.map((r,i)=>`<tr data-row="r${i}"><td class="k en">${btn("r"+i)}${esc(r[0])}</td><td><span class="tag tg-${r[1]}">${r[1]}</span></td><td>${esc(r[2])}</td></tr>`).join("")}
       </table>
+      ${whyBox()}
       <div class="diag"><b>已經做過的事不歸 A。</b><span class="tag tg-A">A</span> 只問「將要做什麼」（What will they do?）。
         What did X do? ／ What has X done? 如果是在交代現況，歸 <span class="tag tg-S">S</span>；
         如果是轉折之後事情最後的落點，歸 <span class="tag tg-R">R</span>。</div>
@@ -2693,7 +2775,8 @@ function renderRef(){
   const host=document.getElementById("a-ref");
   document.getElementById("tplay").onclick=()=>tourRun(TOUR.paused?TOUR.pos:0);
   document.getElementById("tpause").onclick=()=>{ if(!TOUR.playing)return; stopAll(); TOUR.playing=false; TOUR.paused=true; tourStat("已暫停，按「繼續」從這一列接著念。"); tourUI(); };
-  document.getElementById("tstop").onclick=()=>{ stopAll(); TOUR.playing=false; TOUR.paused=false; TOUR.pos=0; tourMark(null); tourStat(""); tourUI(); };
+  document.getElementById("tstop").onclick=()=>{ stopAll(); TOUR.playing=false; TOUR.paused=false; TOUR.pos=0; tourMark(null); tourStat(""); const sb=document.getElementById("tsub"); if(sb)sb.textContent=""; tourUI(); };
+  document.getElementById("tzrB").onclick=()=>{ TOUR.zhRec=!TOUR.zhRec; tourUI(); };
   host.querySelectorAll("[data-say]").forEach(b=>b.onclick=()=>tourOne(b.dataset.say));
   /* 改設定時若正在播，從目前這一列用新設定重念 */
   const re=()=>{ tourSave(); tourUI(); if(TOUR.playing)tourRun(TOUR.pos); };
@@ -3047,6 +3130,15 @@ function renderWrong(){
   const c=document.getElementById("wbClr"); if(c)c.onclick=()=>{ Object.keys(DB.wb).forEach(k=>{ if(DB.wb[k].fixed)delete DB.wb[k]; }); save(); renderWrong(); };
 }
 
+/* Why 題的統一說法：「怎麼用」與「速查表」共用 */
+function whyBox(){
+  return `<div class="whybox"><div class="wh">Why 題怎麼分？先看時態，再用答案確認</div>
+    <div class="wr"><span class="tag tg-S">S</span><div><b class="en">Why did …?</b>（問<b>已經發生</b>的事）→ 答案是既成的問題
+      <div class="ex en">Why did the man say he was sorry to the woman?</div><div class="ex">→ 因為她的演出不成功（已經發生的狀況）</div></div></div>
+    <div class="wr"><span class="tag tg-T">T</span><div><b class="en">Why does X do / call / talk …?</b>（問<b>目的</b>）→ 答案是意圖
+      <div class="ex en">Why does the girl talk to Mr. Chen?</div><div class="ex">→ To ask for permission. 為了請求許可（想達成的事）</div></div></div>
+  </div>`;
+}
 /* ===================== 怎麼用：說明 → 示範 → 實作 ===================== */
 const DEMO={
  S1:{tab:"S 情況",
@@ -3120,13 +3212,14 @@ function renderHow(){
       <h2>關鍵字顏色表</h2>
       <div class="sub">練習時，判完格位後題目裡的關鍵字會換成這一格的顏色。</div>
       <table class="kwt" style="margin-top:8px"><tr><th>格</th><th>題目裡的關鍵字</th><th>在問什麼</th></tr>
-        ${kwRow("S",["Where","When","Who","talking about"],"場景、身分、主題；Why 的答案是既成問題")}
-        ${kwRow("T",["want","need","tell … to do","Why"],"要求、目的；Why 的答案是意圖")}
+        ${kwRow("S",["Where","When","Who","talking about","Why did"],"場景、身分、主題；Why did 問已經發生的問題")}
+        ${kwRow("T",["want","need","tell … to do","Why does … do"],"要求、目的；Why does X do／call／talk 問目的")}
         ${kwRow("A",["will","going to","decide to"],"將要做什麼")}
         ${kwRow("R",["result","happened to","finally"],"後果、最後落點")}
         ${kwRow("V",["mean"],"字詞或說法的意思")}
         ${kwRow("F",["feel","think","worried"],"感受與看法")}
       </table>
+      ${whyBox()}
     </div>
     <div class="card dstep">
       <h2>示範：一步一步解一題</h2>
